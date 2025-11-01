@@ -1,0 +1,297 @@
+name: Queue Management Cron Jobs
+
+on:
+  schedule:
+    # 6:00 PM Malaysia Time (10:00 UTC) - Daily 3-step process
+    - cron: '0 10 * * *'
+    # 8:00 PM Malaysia Time (12:00 UTC) - Daily 3-step process
+    - cron: '0 12 * * *'
+    # 12:00 AM Midnight Malaysia Time (16:00 UTC) - Daily 3-step process
+    - cron: '0 16 * * *'
+
+  # Allow manual testing
+  workflow_dispatch:
+    inputs:
+      job_type:
+        description: 'Which job to run'
+        required: true
+        default: 'daily_reset'
+        type: choice
+        options:
+        - daily_reset
+        - test_all
+
+env:
+  SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+  SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+
+jobs:
+  # 6 PM - Daily 3-step process
+  daily-reset-6pm:
+    if: github.event.schedule == '0 10 * * *' || (github.event_name == 'workflow_dispatch' && github.event.inputs.job_type == 'daily_reset')
+    runs-on: ubuntu-latest
+    name: "6PM Daily Reset (Backup→Clear→Reset)"
+    steps:
+      - name: Step 1 - Backup Queue Data
+        run: |
+          echo "💾 Step 1: Backing up queue data with OLD daily code..."
+
+          response=$(curl -s -w "\n%{http_code}" -X POST \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            "$SUPABASE_URL/rest/v1/rpc/backup_queue_data")
+
+          http_code=$(echo "$response" | tail -n1)
+          body=$(echo "$response" | head -n -1)
+
+          echo "HTTP Code: $http_code"
+          echo "Response: $body"
+
+          if [ "$http_code" = "200" ]; then
+            echo "✅ Backup successful"
+          else
+            echo "❌ Backup failed"
+            exit 1
+          fi
+
+      - name: Step 2 - Clear Queue Patients
+        run: |
+          echo "🗑️ Step 2: Clearing queue patients table..."
+
+          response=$(curl -s -w "\n%{http_code}" -X POST \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            "$SUPABASE_URL/rest/v1/rpc/clear_queue_patients")
+
+          http_code=$(echo "$response" | tail -n1)
+          body=$(echo "$response" | head -n -1)
+
+          echo "HTTP Code: $http_code"
+          echo "Response: $body"
+
+          if [ "$http_code" = "200" ]; then
+            echo "✅ Queue cleared"
+          else
+            echo "❌ Clear failed"
+            exit 1
+          fi
+
+      - name: Step 3 - Reset Queue System
+        run: |
+          echo "🔄 Step 3: Resetting queue system (NEW daily code + queue 9001)..."
+
+          response=$(curl -s -w "\n%{http_code}" -X POST \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            "$SUPABASE_URL/rest/v1/rpc/reset_queue_system")
+
+          http_code=$(echo "$response" | tail -n1)
+          body=$(echo "$response" | head -n -1)
+
+          echo "HTTP Code: $http_code"
+          echo "Response: $body"
+
+          if [ "$http_code" = "200" ] && echo "$body" | grep -q '"success":true'; then
+            echo "✅ 6PM daily reset complete!"
+          else
+            echo "❌ Reset failed"
+            exit 1
+          fi
+
+  # 8 PM - Daily 3-step process
+  daily-reset-8pm:
+    if: github.event.schedule == '0 12 * * *'
+    runs-on: ubuntu-latest
+    name: "8PM Daily Reset (Backup→Clear→Reset)"
+    steps:
+      - name: Step 1 - Backup Queue Data
+        run: |
+          echo "💾 Step 1: Backing up queue data with OLD daily code..."
+
+          response=$(curl -s -w "\n%{http_code}" -X POST \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            "$SUPABASE_URL/rest/v1/rpc/backup_queue_data")
+
+          http_code=$(echo "$response" | tail -n1)
+          body=$(echo "$response" | head -n -1)
+
+          echo "HTTP Code: $http_code"
+          echo "Response: $body"
+
+          if [ "$http_code" = "200" ]; then
+            echo "✅ Backup successful"
+          else
+            echo "❌ Backup failed"
+            exit 1
+          fi
+
+      - name: Step 2 - Clear Queue Patients
+        run: |
+          echo "🗑️ Step 2: Clearing queue patients table..."
+
+          response=$(curl -s -w "\n%{http_code}" -X POST \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            "$SUPABASE_URL/rest/v1/rpc/clear_queue_patients")
+
+          http_code=$(echo "$response" | tail -n1)
+          body=$(echo "$response" | head -n -1)
+
+          echo "HTTP Code: $http_code"
+          echo "Response: $body"
+
+          if [ "$http_code" = "200" ]; then
+            echo "✅ Queue cleared"
+          else
+            echo "❌ Clear failed"
+            exit 1
+          fi
+
+      - name: Step 3 - Reset Queue System
+        run: |
+          echo "🔄 Step 3: Resetting queue system (NEW daily code + queue 9001)..."
+
+          response=$(curl -s -w "\n%{http_code}" -X POST \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            "$SUPABASE_URL/rest/v1/rpc/reset_queue_system")
+
+          http_code=$(echo "$response" | tail -n1)
+          body=$(echo "$response" | head -n -1)
+
+          echo "HTTP Code: $http_code"
+          echo "Response: $body"
+
+          if [ "$http_code" = "200" ] && echo "$body" | grep -q '"success":true'; then
+            echo "✅ 8PM daily reset complete!"
+          else
+            echo "❌ Reset failed"
+            exit 1
+          fi
+
+  # 12 AM Midnight - Daily 3-step process
+  daily-reset-midnight:
+    if: github.event.schedule == '0 16 * * *'
+    runs-on: ubuntu-latest
+    name: "12AM Daily Reset (Backup→Clear→Reset)"
+    steps:
+      - name: Step 1 - Backup Queue Data
+        run: |
+          echo "💾 Step 1: Backing up queue data with OLD daily code..."
+
+          response=$(curl -s -w "\n%{http_code}" -X POST \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            "$SUPABASE_URL/rest/v1/rpc/backup_queue_data")
+
+          http_code=$(echo "$response" | tail -n1)
+          body=$(echo "$response" | head -n -1)
+
+          echo "HTTP Code: $http_code"
+          echo "Response: $body"
+
+          if [ "$http_code" = "200" ]; then
+            echo "✅ Backup successful"
+          else
+            echo "❌ Backup failed"
+            exit 1
+          fi
+
+      - name: Step 2 - Clear Queue Patients
+        run: |
+          echo "🗑️ Step 2: Clearing queue patients table..."
+
+          response=$(curl -s -w "\n%{http_code}" -X POST \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            "$SUPABASE_URL/rest/v1/rpc/clear_queue_patients")
+
+          http_code=$(echo "$response" | tail -n1)
+          body=$(echo "$response" | head -n -1)
+
+          echo "HTTP Code: $http_code"
+          echo "Response: $body"
+
+          if [ "$http_code" = "200" ]; then
+            echo "✅ Queue cleared"
+          else
+            echo "❌ Clear failed"
+            exit 1
+          fi
+
+      - name: Step 3 - Reset Queue System
+        run: |
+          echo "🔄 Step 3: Resetting queue system (NEW daily code + queue 9001)..."
+
+          response=$(curl -s -w "\n%{http_code}" -X POST \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            "$SUPABASE_URL/rest/v1/rpc/reset_queue_system")
+
+          http_code=$(echo "$response" | tail -n1)
+          body=$(echo "$response" | head -n -1)
+
+          echo "HTTP Code: $http_code"
+          echo "Response: $body"
+
+          if [ "$http_code" = "200" ] && echo "$body" | grep -q '"success":true'; then
+            echo "🌙 12AM daily reset complete!"
+          else
+            echo "❌ Reset failed"
+            exit 1
+          fi
+
+  # Test all functions (manual trigger only)
+  test-all:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.job_type == 'test_all'
+    runs-on: ubuntu-latest
+    name: "Test All Functions"
+    steps:
+      - name: Test Backup
+        run: |
+          echo "Testing backup_queue_data..."
+          curl -s -X POST \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            "$SUPABASE_URL/rest/v1/rpc/backup_queue_data"
+
+      - name: Test Clear
+        run: |
+          echo "Testing clear_queue_patients..."
+          curl -s -X POST \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            "$SUPABASE_URL/rest/v1/rpc/clear_queue_patients"
+
+      - name: Test Reset System
+        run: |
+          echo "Testing reset_queue_system..."
+          curl -s -X POST \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            "$SUPABASE_URL/rest/v1/rpc/reset_queue_system"
